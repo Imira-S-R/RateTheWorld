@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "npm run build:server && npm run build:client",
+    "build:server": "cd server && npm install && npx tsc && ls dist/",
+    "build:client": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
