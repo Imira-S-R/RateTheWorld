@@ -1,0 +1,279 @@
+import { useEffect, useState, useRef } from "react";
+import { MapContainer, TileLayer, GeoJSON } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+
+type CountryData = {
+  name: string;
+  flag: string;
+};
+
+export default function App() {
+  const [geoData, setGeoData] = useState<any>(null);
+  const [selectedCountry, setSelectedCountry] = useState<CountryData | null>(null);
+  const selectedLayerRef = useRef<any>(null);
+  const [loading, setLoading] = useState(true)
+  const [initalDataLoading, setInitialDataLoading] = useState(true)
+  const BASE_URL = import.meta.env.VITE_BASE_URL || 'http://localhost:3000'
+  const colors = [
+    "bg-red-500 hover:bg-red-600",
+    "bg-orange-500 hover:bg-orange-600",
+    "bg-orange-400 hover:bg-orange-500",
+    "bg-amber-400 hover:bg-amber-500",
+    "bg-yellow-400 hover:bg-yellow-500",
+    "bg-lime-400 hover:bg-lime-500",
+    "bg-lime-500 hover:bg-lime-600",
+    "bg-green-400 hover:bg-green-500",
+    "bg-green-500 hover:bg-green-600",
+    "bg-green-600 hover:bg-green-700",
+  ];
+
+  const ratingColors: Record<number, string> = {
+    1: "#ef4444", // red-500
+    2: "#f97316", // orange-500
+    3: "#fb923c", // orange-400
+    4: "#fbbf24", // amber-400
+    5: "#facc15", // yellow-400
+    6: "#a3e635", // lime-400
+    7: "#84cc16", // lime-500
+    8: "#4ade80", // green-400
+    9: "#22c55e", // green-500
+    10: "#16a34a", // green-600
+  };
+
+  const nameAliases: Record<string, string> = {
+    "United States of America": "United States",
+    "Democratic Republic of the Congo": "DR Congo",
+    "Republic of the Congo": "Congo",
+    "United Kingdom": "United Kingdom",
+    "South Korea": "South Korea",
+    "North Korea": "North Korea",
+    "Tanzania": "Tanzania",
+  };
+
+  const normalizeName = (raw: string) => nameAliases[raw] ?? raw;
+
+  const [countryRatings, setCountryRatings] = useState<Record<string, number>>({})
+
+  const [userRatings, setUserRatings] = useState<Record<string, number>>(() => {
+    const saved = localStorage.getItem("userRatings");
+    return saved ? JSON.parse(saved) : {}
+  })
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setInitialDataLoading(true);
+      try {
+        const geoRes = await fetch(
+          "https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson"
+        );
+        const geoJson = await geoRes.json();
+        setGeoData(geoJson);
+
+        const ratingsRes = await fetch(BASE_URL + "/api/ratings");
+        const ratingsData = await ratingsRes.json();
+        setCountryRatings(ratingsData.ratings);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setInitialDataLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  return (
+    <div style={{ height: "100vh", width: "100%", position: "relative" }}>
+
+      {initalDataLoading && (
+        <div className="absolute inset-0 bg-black/30 flex items-center justify-center z-[2000]">
+          <div className="w-16 h-16 border-4 border-white border-t-transparent rounded-full animate-spin" />
+        </div>
+      )}
+
+
+      <MapContainer
+        center={[20, 0]}
+        zoom={2}
+        minZoom={2}
+        maxZoom={5}
+        maxBounds={[[-90, -180], [90, 180]]}
+        maxBoundsViscosity={1.0}
+        style={{ height: "100vh", width: "100%" }}
+      >
+        <TileLayer
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+
+        {geoData && (
+          <GeoJSON
+            key={JSON.stringify(countryRatings)}
+            data={geoData}
+            onEachFeature={(feature, layer: any) => {
+              const name = normalizeName(feature.properties.name);
+              const rating = countryRatings[name];
+              const fillColor = rating != null ? ratingColors[rating] : "#3388ff";
+
+              layer.setStyle({
+                fillColor,
+                fillOpacity: rating != null ? 0.7 : 0.2,
+                weight: 1,
+                color: "#555",
+              });
+
+              layer.on({
+                click: async () => {
+                  setLoading(true);
+                  const bounds = layer.getBounds();
+
+                  if (selectedLayerRef.current) {
+                    const prevName = normalizeName(selectedLayerRef.current.feature?.properties?.name);
+                    const prevRating = countryRatings[prevName];
+                    selectedLayerRef.current.setStyle({
+                      fillColor: prevRating != null ? ratingColors[prevRating] : "#3388ff",
+                      fillOpacity: prevRating != null ? 0.7 : 0.2,
+                    });
+                  }
+
+                  layer.setStyle({ fillOpacity: 0.4 });
+                  selectedLayerRef.current = layer;
+
+                  const map = layer._map;
+                  map.fitBounds(bounds, { padding: [20, 20], maxZoom: 5 });
+
+                  try {
+                    const res = await fetch(
+                      `https://restcountries.com/v3.1/name/${encodeURIComponent(name)}?fullText=true`
+                    );
+                    const data = await res.json();
+                    const countryInfo = data[0];
+                    setSelectedCountry({
+                      name: countryInfo.name.common,
+                      flag: countryInfo.flags.png,
+                    });
+                  } catch (err) {
+                    console.error("Country data fetch error:", err);
+                    setSelectedCountry({ name, flag: "" });
+                  }
+
+                  setLoading(false);
+                },
+              });
+            }}
+          />
+        )}
+      </MapContainer>
+
+      {selectedCountry && (
+        <div className="absolute top-5 right-5 z-[1000] w-72 bg-slate-200 rounded-2xl p-5 shadow-2xl">
+          {loading ? (
+            <div className="w-12 h-12 border-4 border-white-500 border-t-transparent rounded-full animate-spin mx-auto" />
+          ) : (
+            <>
+
+              <button
+                className="absolute top-3 right-3 text-gray-500 hover:text-black text-xl font-bold"
+                onClick={() => setSelectedCountry(null)}
+              >
+                ×
+              </button>
+
+
+              <div className="flex items-center gap-3 mb-4">
+                {selectedCountry.flag && (
+                  <img
+                    src={selectedCountry.flag}
+                    alt={selectedCountry.name}
+                    className="w-20 h-13 rounded-lg"
+                  />
+                )}
+                <span className="text-2xl font-bold text-gray-900">
+                  {selectedCountry.name}
+                </span>
+              </div>
+
+              {loading ? <div className="w-12 h-12 border-4 border-white-500 border-t-transparent rounded-full animate-spin mx-auto" /> : countryRatings[selectedCountry.name] ? <div
+                style={{ backgroundColor: ratingColors[countryRatings[selectedCountry.name]] }}
+                className="rounded-xl px-4 py-3 text-center mb-4"
+              >
+                <p className="text-white text-sm font-medium mb-1">Current Rating</p>
+                <p className="text-white text-3xl font-extrabold">
+                  {countryRatings[selectedCountry.name]}/10
+                </p>
+              </div> : <div
+                className="rounded-xl px-4 py-3 text-center mb-4 bg-slate-500"
+              >
+                <p className="text-white text-sm font-medium mb-1">Current Rating</p>
+                <p className="text-white text-2xl font-extrabold">
+                  No Rating Yet
+                </p>
+              </div>}
+
+              <p className="text-xs text-gray-400 font-medium mb-2">Your Vote</p>
+
+              {userRatings[selectedCountry.name] ? <div
+                style={{ backgroundColor: ratingColors[userRatings[selectedCountry.name]] }}
+                className="rounded-xl px-4 py-3 text-center mb-4"
+              >
+                <p className="text-white text-3xl font-extrabold">
+                  {userRatings[selectedCountry.name]}/10
+                </p>
+              </div> : <div className="grid grid-cols-5 gap-2">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
+                  return (
+                    <button
+                      key={n}
+                      className={`aspect-square rounded-full text-base font-semibold text-white transition-colors ${colors[n - 1]}`}
+                      onClick={async () => {
+
+                        setUserRatings((prev) => ({
+                          ...prev,
+                          [selectedCountry.name]: n,
+                        }));
+
+                        localStorage.setItem('userRatings', JSON.stringify({ ...userRatings, [selectedCountry.name]: n }))
+
+                        try {
+                          setLoading(true)
+                          const res = await fetch(BASE_URL + "/api/rate", {
+                            method: "POST",
+                            headers: {
+                              "Content-Type": "application/json",
+                            },
+                            body: JSON.stringify({ 'country': selectedCountry.name, 'rating': n }),
+                          });
+
+                          if (res.status === 429) {
+                            alert("Too many requests. Please wait.");
+                            return;
+                          }
+
+                          const data = await res.json();
+
+                          setCountryRatings((prev) => ({
+                            ...prev,
+                            [selectedCountry.name]: data.average,
+                          }));
+
+                        } catch (err) {
+                          console.log(err)
+                        } finally {
+                          setLoading(false)
+                        }
+                      }}
+                    >
+                      {n}
+                    </button>
+                  );
+                })}
+              </div>}
+
+            </>
+          )}
+        </div>
+      )
+      }
+    </div >
+  );
+}
+
