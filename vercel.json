@@ -15,11 +15,8 @@
   ],
   "routes": [
     {
-      "src": "/api(.*)",
+      "src": "/api/(.*)",
       "dest": "server/dist/index.js"
-    },
-    {
-      "handle": "filesystem"
     },
     {
       "src": "/(.*)",
