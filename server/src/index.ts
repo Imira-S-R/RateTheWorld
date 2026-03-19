@@ -1,7 +1,7 @@
 import express from "express"
 import mongoose from "mongoose"
 import cors from "cors"
-import { Country } from "./models/CountryRatings.js"
+import { Country } from "./models/CountryRatings"
 import rateLimit from "express-rate-limit"
 import dotenv from 'dotenv'
 
