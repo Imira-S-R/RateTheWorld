@@ -12,7 +12,7 @@ export default function App() {
   const [selectedCountry, setSelectedCountry] = useState<CountryData | null>(null);
   const selectedLayerRef = useRef<any>(null);
   const [loading, setLoading] = useState(true)
-  const [initalDataLoading, setInitialDataLoading] = useState(true)
+  const [fullScreenLoader, setFullScreenLoader] = useState(true)
   const BASE_URL = import.meta.env.VITE_BASE_URL || 'http://localhost:3000'
   const colors = [
     "bg-red-500 hover:bg-red-600",
@@ -61,7 +61,7 @@ export default function App() {
 
   useEffect(() => {
     const fetchData = async () => {
-      setInitialDataLoading(true);
+      setFullScreenLoader(true);
       try {
         const geoRes = await fetch(
           "https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson"
@@ -75,7 +75,8 @@ export default function App() {
       } catch (err) {
         console.error(err);
       } finally {
-        setInitialDataLoading(false);
+        setFullScreenLoader(false);
+        setLoading(false)
       }
     };
 
@@ -85,7 +86,7 @@ export default function App() {
   return (
     <div style={{ height: "100vh", width: "100%", position: "relative" }}>
 
-      {initalDataLoading && (
+      {fullScreenLoader && (
         <div className="absolute inset-0 bg-black/30 flex items-center justify-center z-[2000]">
           <div className="w-16 h-16 border-4 border-white border-t-transparent rounded-full animate-spin" />
         </div>
@@ -142,6 +143,7 @@ export default function App() {
                   map.fitBounds(bounds, { padding: [20, 20], maxZoom: 5 });
 
                   try {
+                    setLoading(true)
                     const res = await fetch(
                       `https://restcountries.com/v3.1/name/${encodeURIComponent(name)}?fullText=true`
                     );
@@ -155,7 +157,6 @@ export default function App() {
                     console.error("Country data fetch error:", err);
                     setSelectedCountry({ name, flag: "" });
                   }
-
                   setLoading(false);
                 },
               });
@@ -163,6 +164,8 @@ export default function App() {
           />
         )}
       </MapContainer>
+
+      {loading ? <div className="w-12 h-12 border-4 border-white-500 border-t-transparent rounded-full animate-spin mx-auto z-[1000] absolute top-10 right-10" /> : <></>}
 
       {selectedCountry && (
         <div className="absolute top-5 right-5 z-[1000] w-72 bg-slate-200 rounded-2xl p-5 shadow-2xl">
