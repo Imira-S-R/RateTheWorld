@@ -9,7 +9,8 @@
     "build:server": "cd server && npm install && npx tsc && ls dist/",
     "build:client": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "vercel-build": "npm run build"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.2.2",
