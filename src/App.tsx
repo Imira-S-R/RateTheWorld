@@ -7,13 +7,26 @@ type CountryData = {
   flag: string;
 };
 
+type LeaderboardEntry = {
+  name: string;
+  flag: string;
+  rating: number;
+};
+
 export default function App() {
   const [geoData, setGeoData] = useState<any>(null);
   const [selectedCountry, setSelectedCountry] = useState<CountryData | null>(null);
   const selectedLayerRef = useRef<any>(null);
-  const [loading, setLoading] = useState(false)
-  const [fullScreenLoader, setFullScreenLoader] = useState(true)
-  const BASE_URL = import.meta.env.VITE_BASE_URL || 'http://localhost:3000'
+  const [loading, setLoading] = useState(false);
+  const [fullScreenLoader, setFullScreenLoader] = useState(true);
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [leaderboard, setLeaderboard] = useState<{ highest: LeaderboardEntry[]; lowest: LeaderboardEntry[] }>({
+    highest: [],
+    lowest: [],
+  });
+
+  const BASE_URL = import.meta.env.VITE_BASE_URL || "http://localhost:3000";
+
   const colors = [
     "bg-red-500 hover:bg-red-600",
     "bg-orange-500 hover:bg-orange-600",
@@ -28,16 +41,16 @@ export default function App() {
   ];
 
   const ratingColors: Record<number, string> = {
-    1: "#ef4444", // red-500
-    2: "#f97316", // orange-500
-    3: "#fb923c", // orange-400
-    4: "#fbbf24", // amber-400
-    5: "#facc15", // yellow-400
-    6: "#a3e635", // lime-400
-    7: "#84cc16", // lime-500
-    8: "#4ade80", // green-400
-    9: "#22c55e", // green-500
-    10: "#16a34a", // green-600
+    1: "#ef4444",
+    2: "#f97316",
+    3: "#fb923c",
+    4: "#fbbf24",
+    5: "#facc15",
+    6: "#a3e635",
+    7: "#84cc16",
+    8: "#4ade80",
+    9: "#22c55e",
+    10: "#16a34a",
   };
 
   const nameAliases: Record<string, string> = {
@@ -47,17 +60,17 @@ export default function App() {
     "United Kingdom": "United Kingdom",
     "South Korea": "South Korea",
     "North Korea": "North Korea",
-    "Tanzania": "Tanzania",
+    Tanzania: "Tanzania",
   };
 
   const normalizeName = (raw: string) => nameAliases[raw] ?? raw;
 
-  const [countryRatings, setCountryRatings] = useState<Record<string, number>>({})
+  const [countryRatings, setCountryRatings] = useState<Record<string, number>>({});
 
   const [userRatings, setUserRatings] = useState<Record<string, number>>(() => {
     const saved = localStorage.getItem("userRatings");
-    return saved ? JSON.parse(saved) : {}
-  })
+    return saved ? JSON.parse(saved) : {};
+  });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -68,10 +81,7 @@ export default function App() {
           fetch(BASE_URL + "/api/ratings"),
         ]);
 
-        const [geoJson, ratingsData] = await Promise.all([
-          geoRes.json(),
-          ratingsRes.json(),
-        ]);
+        const [geoJson, ratingsData] = await Promise.all([geoRes.json(), ratingsRes.json()]);
 
         setGeoData(geoJson);
         setCountryRatings(ratingsData.ratings);
@@ -85,15 +95,47 @@ export default function App() {
     fetchData();
   }, []);
 
+  useEffect(() => {
+    const entries = Object.entries(countryRatings).map(([name, rating]) => ({
+      name,
+      rating,
+      flag: "",
+    }));
+
+    if (entries.length === 0) return;
+
+    const sorted = [...entries].sort((a, b) => b.rating - a.rating);
+    const highest = sorted.slice(0, 5);
+    const lowest = [...entries].sort((a, b) => a.rating - b.rating).slice(0, 5);
+
+    const fetchFlags = async (list: typeof highest) => {
+      return Promise.all(
+        list.map(async (entry) => {
+          try {
+            const res = await fetch(
+              `https://restcountries.com/v3.1/name/${encodeURIComponent(entry.name)}?fullText=true`
+            );
+            const data = await res.json();
+            return { ...entry, flag: data[0]?.flags?.png || "" };
+          } catch {
+            return { ...entry, flag: "" };
+          }
+        })
+      );
+    };
+
+    Promise.all([fetchFlags(highest), fetchFlags(lowest)]).then(([h, l]) => {
+      setLeaderboard({ highest: h, lowest: l });
+    });
+  }, [countryRatings]);
+
   return (
     <div style={{ height: "100vh", width: "100%", position: "relative" }}>
-
       {fullScreenLoader && (
         <div className="absolute inset-0 bg-black/30 flex items-center justify-center z-[2000]">
           <div className="w-16 h-16 border-4 border-white border-t-transparent rounded-full animate-spin" />
         </div>
       )}
-
 
       <MapContainer
         center={[20, 0]}
@@ -104,9 +146,7 @@ export default function App() {
         maxBoundsViscosity={1.0}
         style={{ height: "100vh", width: "100%" }}
       >
-        <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
 
         {geoData && (
           <GeoJSON
@@ -145,7 +185,7 @@ export default function App() {
                   map.fitBounds(bounds, { padding: [20, 20], maxZoom: 5 });
 
                   try {
-                    setLoading(true)
+                    setLoading(true);
                     const res = await fetch(
                       `https://restcountries.com/v3.1/name/${encodeURIComponent(name)}?fullText=true`
                     );
@@ -167,7 +207,11 @@ export default function App() {
         )}
       </MapContainer>
 
-      {loading ? <div className="w-12 h-12 border-4 border-white-500 border-t-transparent rounded-full animate-spin mx-auto z-[1000] absolute top-10 right-10" /> : <></>}
+      {loading ? (
+        <div className="w-12 h-12 border-4 border-white-500 border-t-transparent rounded-full animate-spin mx-auto z-[1000] absolute top-10 right-10" />
+      ) : (
+        <></>
+      )}
 
       {selectedCountry && (
         <div className="absolute top-5 right-5 z-[1000] w-72 bg-slate-200 rounded-2xl p-5 shadow-2xl">
@@ -175,7 +219,6 @@ export default function App() {
             <div className="w-12 h-12 border-4 border-white-500 border-t-transparent rounded-full animate-spin mx-auto" />
           ) : (
             <>
-
               <button
                 className="absolute top-3 right-3 text-gray-500 hover:text-black text-xl font-bold"
                 onClick={() => {
@@ -194,69 +237,60 @@ export default function App() {
                 ×
               </button>
 
-
               <div className="flex items-center gap-3 mb-4">
                 {selectedCountry.flag && (
-                  <img
-                    src={selectedCountry.flag}
-                    alt={selectedCountry.name}
-                    className="w-20 h-13 rounded-lg"
-                  />
+                  <img src={selectedCountry.flag} alt={selectedCountry.name} className="w-20 h-13 rounded-lg" />
                 )}
-                <span className="text-2xl font-bold text-gray-900">
-                  {selectedCountry.name}
-                </span>
+                <span className="text-2xl font-bold text-gray-900">{selectedCountry.name}</span>
               </div>
 
-              {loading ? <div className="w-12 h-12 border-4 border-white-500 border-t-transparent rounded-full animate-spin mx-auto" /> : countryRatings[selectedCountry.name] ? <div
-                style={{ backgroundColor: ratingColors[countryRatings[selectedCountry.name]] }}
-                className="rounded-xl px-4 py-3 text-center mb-4"
-              >
-                <p className="text-white text-sm font-medium mb-1">Current Rating</p>
-                <p className="text-white text-3xl font-extrabold">
-                  {countryRatings[selectedCountry.name]}/10
-                </p>
-              </div> : <div
-                className="rounded-xl px-4 py-3 text-center mb-4 bg-slate-500"
-              >
-                <p className="text-white text-sm font-medium mb-1">Current Rating</p>
-                <p className="text-white text-2xl font-extrabold">
-                  No Rating Yet
-                </p>
-              </div>}
+              {loading ? (
+                <div className="w-12 h-12 border-4 border-white-500 border-t-transparent rounded-full animate-spin mx-auto" />
+              ) : countryRatings[selectedCountry.name] ? (
+                <div
+                  style={{ backgroundColor: ratingColors[countryRatings[selectedCountry.name]] }}
+                  className="rounded-xl px-4 py-3 text-center mb-4"
+                >
+                  <p className="text-white text-sm font-medium mb-1">Current Rating</p>
+                  <p className="text-white text-3xl font-extrabold">
+                    {countryRatings[selectedCountry.name]}/10
+                  </p>
+                </div>
+              ) : (
+                <div className="rounded-xl px-4 py-3 text-center mb-4 bg-slate-500">
+                  <p className="text-white text-sm font-medium mb-1">Current Rating</p>
+                  <p className="text-white text-2xl font-extrabold">No Rating Yet</p>
+                </div>
+              )}
 
               <p className="text-xs text-gray-400 font-medium mb-2">Your Vote</p>
 
-              {userRatings[selectedCountry.name] ? <div
-                style={{ backgroundColor: ratingColors[userRatings[selectedCountry.name]] }}
-                className="rounded-xl px-4 py-3 text-center mb-4"
-              >
-                <p className="text-white text-3xl font-extrabold">
-                  {userRatings[selectedCountry.name]}/10
-                </p>
-              </div> : <div className="grid grid-cols-5 gap-2">
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
-                  return (
+              {userRatings[selectedCountry.name] ? (
+                <div
+                  style={{ backgroundColor: ratingColors[userRatings[selectedCountry.name]] }}
+                  className="rounded-xl px-4 py-3 text-center mb-4"
+                >
+                  <p className="text-white text-3xl font-extrabold">{userRatings[selectedCountry.name]}/10</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-5 gap-2">
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                     <button
                       key={n}
                       className={`aspect-square rounded-full text-base font-semibold text-white transition-colors ${colors[n - 1]}`}
                       onClick={async () => {
-
-                        setUserRatings((prev) => ({
-                          ...prev,
-                          [selectedCountry.name]: n,
-                        }));
-
-                        localStorage.setItem('userRatings', JSON.stringify({ ...userRatings, [selectedCountry.name]: n }))
+                        setUserRatings((prev) => ({ ...prev, [selectedCountry.name]: n }));
+                        localStorage.setItem(
+                          "userRatings",
+                          JSON.stringify({ ...userRatings, [selectedCountry.name]: n })
+                        );
 
                         try {
-                          setLoading(true)
+                          setLoading(true);
                           const res = await fetch(BASE_URL + "/api/rate", {
                             method: "POST",
-                            headers: {
-                              "Content-Type": "application/json",
-                            },
-                            body: JSON.stringify({ 'country': selectedCountry.name, 'rating': n }),
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ country: selectedCountry.name, rating: n }),
                           });
 
                           if (res.status === 429) {
@@ -265,31 +299,110 @@ export default function App() {
                           }
 
                           const data = await res.json();
-
-                          setCountryRatings((prev) => ({
-                            ...prev,
-                            [selectedCountry.name]: data.average,
-                          }));
-
+                          setCountryRatings((prev) => ({ ...prev, [selectedCountry.name]: data.average }));
                         } catch (err) {
-                          console.log(err)
+                          console.log(err);
                         } finally {
-                          setLoading(false)
+                          setLoading(false);
                         }
                       }}
                     >
                       {n}
                     </button>
-                  );
-                })}
-              </div>}
-
+                  ))}
+                </div>
+              )}
             </>
           )}
         </div>
-      )
-      }
-    </div >
+      )}
+
+      <button
+        onClick={() => setShowLeaderboard((v) => !v)}
+        className="absolute bottom-6 left-6 z-[1000] w-14 h-14 rounded-2xl bg-white shadow-2xl flex items-center justify-center hover:scale-105 transition-transform"
+        title="Leaderboard"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" className="w-7 h-7">
+          <rect x="2" y="11" width="5" height="10" rx="1.5" fill="#f59e0b" />
+          <rect x="9.5" y="6" width="5" height="15" rx="1.5" fill="#22c55e" />
+          <rect x="17" y="14" width="5" height="7" rx="1.5" fill="#ef4444" />
+          <path d="M4.5 11V8" stroke="#f59e0b" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M12 6V3" stroke="#22c55e" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M19.5 14V11" stroke="#ef4444" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      </button>
+
+      {showLeaderboard && (
+        <div className="absolute bottom-24 left-6 z-[1000] w-72 bg-gray-100 rounded-2xl shadow-2xl overflow-hidden">
+          <div className="flex items-center justify-between px-4 pt-4 pb-2">
+            <span className="text-base font-bold text-gray-800">Leaderboard</span>
+            <button
+              onClick={() => setShowLeaderboard(false)}
+              className="text-gray-400 hover:text-gray-700 text-xl font-bold leading-none"
+            >
+              ×
+            </button>
+          </div>
+
+          <div className="mx-3 mb-2 rounded-xl overflow-hidden">
+            <div className="bg-green-500 px-4 py-2">
+              <p className="text-white text-sm font-bold text-center tracking-wide">Highest Rated</p>
+            </div>
+            <div className="bg-white divide-y divide-gray-100">
+              {leaderboard.highest.length === 0 ? (
+                <p className="text-gray-400 text-sm text-center py-3">No ratings yet</p>
+              ) : (
+                leaderboard.highest.map((entry, i) => (
+                  <div key={entry.name} className="flex items-center gap-3 px-4 py-2">
+                    <span className="text-gray-400 text-xs font-bold w-4">{i + 1}</span>
+                    {entry.flag ? (
+                      <img src={entry.flag} alt={entry.name} className="w-8 h-6 rounded object-cover" />
+                    ) : (
+                      <div className="w-8 h-6 bg-gray-200 rounded" />
+                    )}
+                    <span className="flex-1 text-gray-800 text-sm font-medium">{entry.name}</span>
+                    <span
+                      className="text-white text-xs font-bold px-2 py-0.5 rounded-full"
+                      style={{ backgroundColor: ratingColors[Math.round(entry.rating)] || "#22c55e" }}
+                    >
+                      {entry.rating}/10
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="mx-3 mb-3 rounded-xl overflow-hidden">
+            <div className="bg-red-600 px-4 py-2">
+              <p className="text-white text-sm font-bold text-center tracking-wide">Lowest Rated</p>
+            </div>
+            <div className="bg-white divide-y divide-gray-100">
+              {leaderboard.lowest.length === 0 ? (
+                <p className="text-gray-400 text-sm text-center py-3">No ratings yet</p>
+              ) : (
+                leaderboard.lowest.map((entry, i) => (
+                  <div key={entry.name} className="flex items-center gap-3 px-4 py-2">
+                    <span className="text-gray-400 text-xs font-bold w-4">{i + 1}</span>
+                    {entry.flag ? (
+                      <img src={entry.flag} alt={entry.name} className="w-8 h-6 rounded object-cover" />
+                    ) : (
+                      <div className="w-8 h-6 bg-gray-200 rounded" />
+                    )}
+                    <span className="flex-1 text-gray-800 text-sm font-medium">{entry.name}</span>
+                    <span
+                      className="text-white text-xs font-bold px-2 py-0.5 rounded-full"
+                      style={{ backgroundColor: ratingColors[Math.round(entry.rating)] || "#ef4444" }}
+                    >
+                      {entry.rating}/10
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
-
