@@ -99,7 +99,7 @@ export default function App() {
         center={[20, 0]}
         zoom={2}
         minZoom={2}
-        maxZoom={5}
+        maxZoom={4}
         maxBounds={[[-90, -180], [90, 180]]}
         maxBoundsViscosity={1.0}
         style={{ height: "100vh", width: "100%" }}
