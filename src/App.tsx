@@ -260,7 +260,7 @@ export default function App() {
                           });
 
                           if (res.status === 429) {
-                            alert("Too many requests. Please wait.");
+                            alert("Too many votes. Please wait a minute.");
                             return;
                           }
 
