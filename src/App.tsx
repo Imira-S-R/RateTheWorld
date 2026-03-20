@@ -319,8 +319,7 @@ export default function App() {
 
       <button
         onClick={() => setShowLeaderboard((v) => !v)}
-        className="absolute bottom-6 left-6 z-[1000] w-14 h-14 rounded-2xl bg-white shadow-2xl flex items-center justify-center hover:scale-105 transition-transform"
-        style={{ bottom: "calc(1.5rem + env(safe-area-inset-bottom))" }}
+        className="absolute bottom-14 sm:bottom-6 left-6 z-[1000] w-14 h-14 rounded-2xl bg-white shadow-2xl flex items-center justify-center hover:scale-105 transition-transform"
         title="Leaderboard"
       >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" className="w-7 h-7">
@@ -334,10 +333,7 @@ export default function App() {
       </button>
 
       {showLeaderboard && (
-        <div
-          className="absolute left-6 z-[1000] w-72 bg-gray-100 rounded-2xl shadow-2xl overflow-hidden"
-          style={{ bottom: "calc(5.5rem + env(safe-area-inset-bottom))" }}
-        >
+        <div className="absolute bottom-24 left-6 z-[1000] w-72 bg-gray-100 rounded-2xl shadow-2xl overflow-hidden">
           <div className="flex items-center justify-between px-4 pt-4 pb-2">
             <span className="text-base font-bold text-gray-800">Leaderboard</span>
             <button
