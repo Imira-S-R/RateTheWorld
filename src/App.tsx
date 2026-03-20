@@ -11,7 +11,7 @@ export default function App() {
   const [geoData, setGeoData] = useState<any>(null);
   const [selectedCountry, setSelectedCountry] = useState<CountryData | null>(null);
   const selectedLayerRef = useRef<any>(null);
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [fullScreenLoader, setFullScreenLoader] = useState(true)
   const BASE_URL = import.meta.env.VITE_BASE_URL || 'http://localhost:3000'
   const colors = [
@@ -63,20 +63,22 @@ export default function App() {
     const fetchData = async () => {
       setFullScreenLoader(true);
       try {
-        const geoRes = await fetch(
-          "https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson"
-        );
-        const geoJson = await geoRes.json();
-        setGeoData(geoJson);
+        const [geoRes, ratingsRes] = await Promise.all([
+          fetch("/countries.geojson"),
+          fetch(BASE_URL + "/api/ratings"),
+        ]);
 
-        const ratingsRes = await fetch(BASE_URL + "/api/ratings");
-        const ratingsData = await ratingsRes.json();
+        const [geoJson, ratingsData] = await Promise.all([
+          geoRes.json(),
+          ratingsRes.json(),
+        ]);
+
+        setGeoData(geoJson);
         setCountryRatings(ratingsData.ratings);
       } catch (err) {
         console.error(err);
       } finally {
         setFullScreenLoader(false);
-        setLoading(false)
       }
     };
 
