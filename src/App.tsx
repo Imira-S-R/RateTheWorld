@@ -319,7 +319,7 @@ export default function App() {
 
       <button
         onClick={() => setShowLeaderboard((v) => !v)}
-        className="absolute bottom-10 sm:bottom-6 left-6 z-[1000] w-14 h-14 rounded-2xl bg-white shadow-2xl flex items-center justify-center hover:scale-105 transition-transform"
+        className="absolute bottom-14 sm:bottom-6 left-6 z-[1000] w-14 h-14 rounded-2xl bg-white shadow-2xl flex items-center justify-center hover:scale-105 transition-transform"
         title="Leaderboard"
       >
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" className="w-7 h-7">
