@@ -178,7 +178,18 @@ export default function App() {
 
               <button
                 className="absolute top-3 right-3 text-gray-500 hover:text-black text-xl font-bold"
-                onClick={() => setSelectedCountry(null)}
+                onClick={() => {
+                  if (selectedLayerRef.current) {
+                    const prevName = normalizeName(selectedLayerRef.current.feature?.properties?.name);
+                    const prevRating = countryRatings[prevName];
+                    selectedLayerRef.current.setStyle({
+                      fillColor: prevRating != null ? ratingColors[prevRating] : "#3388ff",
+                      fillOpacity: prevRating != null ? 0.7 : 0.2,
+                    });
+                    selectedLayerRef.current = null;
+                  }
+                  setSelectedCountry(null);
+                }}
               >
                 ×
               </button>
