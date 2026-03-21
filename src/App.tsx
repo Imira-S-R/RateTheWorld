@@ -56,11 +56,57 @@ export default function App() {
   const nameAliases: Record<string, string> = {
     "United States of America": "United States",
     "Democratic Republic of the Congo": "DR Congo",
-    "Republic of the Congo": "Congo",
-    "United Kingdom": "United Kingdom",
-    "South Korea": "South Korea",
-    "North Korea": "North Korea",
-    Tanzania: "Tanzania",
+    "Republic of Serbia": "Serbia",
+    "Czech Republic": "Czechia",
+    "Russian Federation": "Russia",
+    "Syrian Arab Republic": "Syria",
+    "Islamic Republic of Iran": "Iran",
+    "Republic of Korea": "South Korea",
+    "Democratic People's Republic of Korea": "North Korea",
+    "Lao People's Democratic Republic": "Laos",
+    "Socialist Republic of Vietnam": "Vietnam",
+    "Union of Myanmar": "Myanmar",
+    "Republic of the Union of Myanmar": "Myanmar",
+    "Brunei Darussalam": "Brunei",
+    "Republic of Moldova": "Moldova",
+    "The former Yugoslav Republic of Macedonia": "North Macedonia",
+    "Republic of North Macedonia": "North Macedonia",
+    "Bosnia and Herz.": "Bosnia and Herzegovina",
+    "Republic of Bosnia and Herzegovina": "Bosnia and Herzegovina",
+    "Slovak Republic": "Slovakia",
+    "Republic of Belarus": "Belarus",
+    "Libyan Arab Jamahiriya": "Libya",
+    "State of Libya": "Libya",
+    "Federal Republic of Somalia": "Somalia",
+    "United Republic of Tanzania": "Tanzania",
+    "Republic of Côte d'Ivoire": "Ivory Coast",
+    "Côte d'Ivoire": "Ivory Coast",
+    "Republic of Cabo Verde": "Cape Verde",
+    "Cabo Verde": "Cape Verde",
+    "Kingdom of Eswatini": "Eswatini",
+    "Swaziland": "Eswatini",
+    "Kingdom of Lesotho": "Lesotho",
+    "São Tomé and Príncipe": "Sao Tome and Principe",
+    "Republic of Guinea-Bissau": "Guinea-Bissau",
+    "Timor-Leste": "East Timor",
+    "Republic of Timor-Leste": "East Timor",
+    "Micronesia (Federated States of)": "Micronesia",
+    "Bolivia (Plurinational State of)": "Bolivia",
+    "Venezuela (Bolivarian Republic of)": "Venezuela",
+    "Trinidad and Tobago": "Trinidad and Tobago",
+    "Antigua and Barbuda": "Antigua and Barbuda",
+    "Saint Kitts and Nevis": "St. Kitts and Nevis",
+    "Saint Lucia": "St. Lucia",
+    "Saint Vincent and the Grenadines": "St. Vincent and the Grenadines",
+    "W. Sahara": "Western Sahara",
+    "Dem. Rep. Korea": "North Korea",
+    "Korea, Rep.": "South Korea",
+    "Korea, Dem. Rep.": "North Korea",
+    "Egypt, Arab Rep.": "Egypt",
+    "Yemen, Rep.": "Yemen",
+    "Iran, Islamic Rep.": "Iran",
+    "Gambia, The": "Gambia",
+    "Bahamas, The": "Bahamas",
   };
 
   const normalizeName = (raw: string) => nameAliases[raw] ?? raw;
@@ -186,9 +232,16 @@ export default function App() {
 
                   try {
                     setLoading(true);
-                    const res = await fetch(
-                      `https://restcountries.com/v3.1/name/${encodeURIComponent(name)}?fullText=true`
-                    );
+                    let res;
+                    if (name === 'Congo') {
+                      res = await fetch(
+                        `https://restcountries.com/v3.1/name/${encodeURIComponent(name)}`
+                      );
+                    } else {
+                      res = await fetch(
+                        `https://restcountries.com/v3.1/name/${encodeURIComponent(name)}?fullText=true`
+                      );
+                    }
                     const data = await res.json();
                     const countryInfo = data[0];
                     setSelectedCountry({
