@@ -46,7 +46,7 @@ app.post("/api/rate", limiter, async (req, res) => {
 
 app.get("/api/ratings", async (req, res) => {
     try {
-        const countries = await Country.find({});
+        const countries = await Country.find().sort({ voteCount: -1 });
 
         const ratings = countries.reduce((acc, c) => {
             acc[c.name] = Math.round(c.averageRating)
