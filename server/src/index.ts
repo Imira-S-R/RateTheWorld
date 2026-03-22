@@ -28,6 +28,10 @@ app.post("/api/rate", limiter, async (req, res) => {
     try {
         const { country, rating } = req.body;
 
+        if (rating > 10 || rating < 1) {
+            return
+        }
+
         const doc = await Country.findOneAndUpdate(
             { name: country },
             { $inc: { totalScore: rating, voteCount: 1 } },
