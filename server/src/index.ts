@@ -37,7 +37,7 @@ app.post("/api/rate", limiter, async (req, res) => {
         doc.averageRating = doc.totalScore / doc.voteCount;
         await doc.save()
 
-        res.json({ average: Math.round(doc.averageRating) })
+        res.json({ average: Math.round(doc.averageRating * 10) / 10 })
     } catch (err) {
         console.log(err);
         res.status(500).json({ error: "Failed to rate" })
@@ -49,7 +49,7 @@ app.get("/api/ratings", async (req, res) => {
         const countries = await Country.find().sort({ voteCount: -1 });
 
         const ratings = countries.reduce((acc, c) => {
-            acc[c.name] = Math.round(c.averageRating)
+            acc[c.name] = Math.round(c.averageRating * 10) / 10
             return acc;
         }, {} as Record<string, number>)
 

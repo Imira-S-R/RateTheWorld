@@ -200,7 +200,7 @@ export default function App() {
             data={geoData}
             onEachFeature={(feature, layer: any) => {
               const name = normalizeName(feature.properties.name);
-              const rating = countryRatings[name];
+              const rating = Math.round(countryRatings[name]);
               const fillColor = rating != null ? ratingColors[rating] : "#3388ff";
 
               layer.setStyle({
@@ -217,7 +217,7 @@ export default function App() {
 
                   if (selectedLayerRef.current) {
                     const prevName = normalizeName(selectedLayerRef.current.feature?.properties?.name);
-                    const prevRating = countryRatings[prevName];
+                    const prevRating = Math.round(countryRatings[prevName]);
                     selectedLayerRef.current.setStyle({
                       fillColor: prevRating != null ? ratingColors[prevRating] : "#3388ff",
                       fillOpacity: prevRating != null ? 0.7 : 0.2,
@@ -277,7 +277,7 @@ export default function App() {
                 onClick={() => {
                   if (selectedLayerRef.current) {
                     const prevName = normalizeName(selectedLayerRef.current.feature?.properties?.name);
-                    const prevRating = countryRatings[prevName];
+                    const prevRating = Math.round(countryRatings[prevName]);
                     selectedLayerRef.current.setStyle({
                       fillColor: prevRating != null ? ratingColors[prevRating] : "#3388ff",
                       fillOpacity: prevRating != null ? 0.7 : 0.2,
@@ -301,7 +301,7 @@ export default function App() {
                 <div className="w-12 h-12 border-4 border-white-500 border-t-transparent rounded-full animate-spin mx-auto" />
               ) : countryRatings[selectedCountry.name] ? (
                 <div
-                  style={{ backgroundColor: ratingColors[countryRatings[selectedCountry.name]] }}
+                  style={{ backgroundColor: ratingColors[Math.round(countryRatings[selectedCountry.name])] }}
                   className="rounded-xl px-4 py-3 text-center mb-4"
                 >
                   <p className="text-white text-sm font-medium mb-1">Current Rating</p>
