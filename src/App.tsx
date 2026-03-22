@@ -112,7 +112,7 @@ export default function App() {
   const normalizeName = (raw: string) => nameAliases[raw] ?? raw;
 
   const [countryRatings, setCountryRatings] = useState<Record<string, { rating: number; voteCount: number }>>({});
-
+  const [sortedEntries, setSortedEntries] = useState<{ name: string; rating: number }[]>([]);
   const [userRatings, setUserRatings] = useState<Record<string, number>>(() => {
     const saved = localStorage.getItem("userRatings");
     return saved ? JSON.parse(saved) : {};
@@ -149,6 +149,13 @@ export default function App() {
         rating: data.rating,
         flag: "",
       }));
+
+    const allEntries = Object.entries(countryRatings).map(([name, data]) => ({
+      name,
+      rating: data.rating,
+    })).sort((a, b) => b.rating - a.rating);
+
+    setSortedEntries(allEntries)
 
     if (entries.length === 0) return;
 
@@ -377,6 +384,17 @@ export default function App() {
                       {n}
                     </button>
                   ))}
+                </div>
+              )}
+
+              {countryRatings[selectedCountry.name] && (
+                <div className="flex justify-between text-xs text-gray-500 font-medium px-1 mt-4">
+                  <span>
+                    Rank #{sortedEntries.findIndex(e => e.name === selectedCountry.name) + 1} of {sortedEntries.length}
+                  </span>
+                  <span>
+                    {countryRatings[selectedCountry.name].voteCount} votes
+                  </span>
                 </div>
               )}
             </>
