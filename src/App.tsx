@@ -111,7 +111,7 @@ export default function App() {
 
   const normalizeName = (raw: string) => nameAliases[raw] ?? raw;
 
-  const [countryRatings, setCountryRatings] = useState<Record<string, number>>({});
+  const [countryRatings, setCountryRatings] = useState<Record<string, { rating: number; voteCount: number }>>({});
 
   const [userRatings, setUserRatings] = useState<Record<string, number>>(() => {
     const saved = localStorage.getItem("userRatings");
@@ -142,11 +142,13 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const entries = Object.entries(countryRatings).map(([name, rating]) => ({
-      name,
-      rating,
-      flag: "",
-    }));
+    const entries = Object.entries(countryRatings)
+      .filter(([, data]) => data.voteCount >= 10)
+      .map(([name, data]) => ({
+        name,
+        rating: data.rating,
+        flag: "",
+      }));
 
     if (entries.length === 0) return;
 
@@ -187,7 +189,7 @@ export default function App() {
         center={[20, 0]}
         zoom={2}
         minZoom={2}
-        maxZoom={6}
+        maxZoom={5}
         maxBounds={[[-90, -180], [90, 180]]}
         maxBoundsViscosity={1.0}
         style={{ height: "100vh", width: "100%" }}
@@ -196,11 +198,11 @@ export default function App() {
 
         {geoData && (
           <GeoJSON
-            key={JSON.stringify(countryRatings)}
+            // key={JSON.stringify(countryRatings)}
             data={geoData}
             onEachFeature={(feature, layer: any) => {
               const name = normalizeName(feature.properties.name);
-              const rating = Math.round(countryRatings[name]);
+              const rating = Math.round(countryRatings[name]?.rating);
               const fillColor = rating != null ? ratingColors[rating] : "#3388ff";
 
               layer.setStyle({
@@ -217,7 +219,7 @@ export default function App() {
 
                   if (selectedLayerRef.current) {
                     const prevName = normalizeName(selectedLayerRef.current.feature?.properties?.name);
-                    const prevRating = Math.round(countryRatings[prevName]);
+                    const prevRating = Math.round(countryRatings[prevName]?.rating);
                     selectedLayerRef.current.setStyle({
                       fillColor: prevRating != null ? ratingColors[prevRating] : "#3388ff",
                       fillOpacity: prevRating != null ? 0.7 : 0.2,
@@ -277,7 +279,7 @@ export default function App() {
                 onClick={() => {
                   if (selectedLayerRef.current) {
                     const prevName = normalizeName(selectedLayerRef.current.feature?.properties?.name);
-                    const prevRating = Math.round(countryRatings[prevName]);
+                    const prevRating = Math.round(countryRatings[prevName]?.rating);
                     selectedLayerRef.current.setStyle({
                       fillColor: prevRating != null ? ratingColors[prevRating] : "#3388ff",
                       fillOpacity: prevRating != null ? 0.7 : 0.2,
@@ -301,12 +303,12 @@ export default function App() {
                 <div className="w-12 h-12 border-4 border-white-500 border-t-transparent rounded-full animate-spin mx-auto" />
               ) : countryRatings[selectedCountry.name] ? (
                 <div
-                  style={{ backgroundColor: ratingColors[Math.round(countryRatings[selectedCountry.name])] }}
+                  style={{ backgroundColor: ratingColors[Math.round(countryRatings[selectedCountry.name].rating)] }}
                   className="rounded-xl px-4 py-3 text-center mb-4"
                 >
                   <p className="text-white text-sm font-medium mb-1">Current Rating</p>
                   <p className="text-white text-3xl font-extrabold">
-                    {countryRatings[selectedCountry.name]}/10
+                    {countryRatings[selectedCountry.name].rating}/10
                   </p>
                 </div>
               ) : (
@@ -352,7 +354,19 @@ export default function App() {
                           }
 
                           const data = await res.json();
-                          setCountryRatings((prev) => ({ ...prev, [selectedCountry.name]: data.average }));
+                          setCountryRatings((prev) => ({
+                            ...prev,
+                            [selectedCountry.name]: {
+                              rating: data.average,
+                              voteCount: (prev[selectedCountry.name]?.voteCount ?? 0) + 1
+                            }
+                          }));
+                          if (selectedLayerRef.current) {
+                            selectedLayerRef.current.setStyle({
+                              fillColor: ratingColors[Math.round(data.average)],
+                              fillOpacity: 0.4, // keep selected opacity
+                            });
+                          }
                         } catch (err) {
                           console.log(err);
                         } finally {

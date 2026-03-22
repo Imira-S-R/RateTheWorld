@@ -47,12 +47,13 @@ app.post("/api/rate", limiter, async (req, res) => {
 app.get("/api/ratings", async (req, res) => {
     try {
         const countries = await Country.find().sort({ voteCount: -1 });
-
         const ratings = countries.reduce((acc, c) => {
-            acc[c.name] = Math.round(c.averageRating * 10) / 10
+            acc[c.name] = {
+                rating: Math.round(c.averageRating * 10) / 10,
+                voteCount: c.voteCount
+            }
             return acc;
-        }, {} as Record<string, number>)
-
+        }, {} as Record<string, { rating: number, voteCount: number }>)
         res.json({ ratings });
     } catch (err) {
         res.status(500).json({ error: "Failed to fetch" })
