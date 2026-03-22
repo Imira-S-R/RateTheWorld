@@ -150,12 +150,12 @@ export default function App() {
         flag: "",
       }));
 
-    const allEntries = Object.entries(countryRatings).map(([name, data]) => ({
-      name,
-      rating: data.rating,
-    })).sort((a, b) => b.rating - a.rating);
+    const filtered = Object.entries(countryRatings)
+      .filter(([, data]) => data.voteCount >= 10)
+      .map(([name, data]) => ({ name, rating: data.rating }))
+      .sort((a, b) => b.rating - a.rating);
 
-    setSortedEntries(allEntries)
+    setSortedEntries(filtered);
 
     if (entries.length === 0) return;
 
@@ -390,11 +390,14 @@ export default function App() {
               {countryRatings[selectedCountry.name] && (
                 <div className="flex justify-between text-xs text-gray-500 font-medium px-1 mt-4">
                   <span>
-                    Rank #{sortedEntries.findIndex(e => e.name === selectedCountry.name) + 1} of {sortedEntries.length}
+                    {(() => {
+                      const rank = sortedEntries.findIndex(e => e.name === selectedCountry.name);
+                      return rank !== -1
+                        ? `Rank #${rank + 1} of ${sortedEntries.length}`
+                        : `Unranked (< 10 votes)`;
+                    })()}
                   </span>
-                  <span>
-                    {countryRatings[selectedCountry.name].voteCount} votes
-                  </span>
+                  <span>{countryRatings[selectedCountry.name].voteCount} votes</span>
                 </div>
               )}
             </>
