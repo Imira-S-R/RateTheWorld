@@ -32,6 +32,8 @@ app.post("/api/rate", limiter, async (req, res) => {
             return
         }
 
+        console.log("BODY:", req.body);
+
         const doc = await Country.findOneAndUpdate(
             { name: country },
             { $inc: { totalScore: rating, voteCount: 1 } },
