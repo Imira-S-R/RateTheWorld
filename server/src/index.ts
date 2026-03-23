@@ -29,7 +29,6 @@ app.post("/api/rate", limiter, async (req, res) => {
     try {
         const { country, rating } = req.body;
         const numRating = Number(rating);
-
         const ip = process.env.NODE_ENV === 'development'
             ? `dev-${Math.random()}`
             : req.headers['x-forwarded-for']?.toString().split(',')[0].trim() || req.ip;
@@ -42,18 +41,31 @@ app.post("/api/rate", limiter, async (req, res) => {
             return res.status(400).json({ error: "Invalid country" });
         }
 
-        try {
-            await IpVote.create({ ip, country, vote: numRating });
-        } catch (err: any) {
-            if (err.code === 11000) {
-                return res.status(429).json({ error: "You already voted for this country" });
+        const existingVote = await IpVote.findOne({ ip, country });
+
+        if (existingVote) {
+            const today = new Date();
+            const votedAt = new Date(existingVote.votedAt);
+            const isSameDay =
+                votedAt.getFullYear() === today.getFullYear() &&
+                votedAt.getMonth() === today.getMonth() &&
+                votedAt.getDate() === today.getDate();
+
+            if (isSameDay) {
+                return res.status(429).json({ error: "You already voted for this country today" });
             }
-            throw err;
+
+            await IpVote.updateOne(
+                { ip, country },
+                { vote: numRating, votedAt: new Date() }
+            );
+        } else {
+            await IpVote.create({ ip, country, vote: numRating });
         }
 
         const doc = await Country.findOneAndUpdate(
             { name: country },
-            { $inc: { totalScore: rating, voteCount: 1 } },
+            { $inc: { totalScore: numRating, voteCount: 1 } },
             { upsert: true, returnDocument: "after" }
         );
 
