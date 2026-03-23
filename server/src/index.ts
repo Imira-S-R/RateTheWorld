@@ -53,8 +53,8 @@ app.post("/api/rate", limiter, async (req, res) => {
 
         const doc = await Country.findOneAndUpdate(
             { name: country },
-            { $inc: { totalScore: numRating, voteCount: 1 } },
-            { upsert: true, new: true }
+            { $inc: { totalScore: rating, voteCount: 1 } },
+            { upsert: true, returnDocument: "after" }
         );
 
         if (!doc) {
