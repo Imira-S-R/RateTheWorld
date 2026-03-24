@@ -358,6 +358,9 @@ export default function App() {
                           if (res.status === 429) {
                             alert("Too many votes. Please wait a minute.");
                             return;
+                          } else if (res.status === 403) {
+                            alert("You have already voted for this country today.")
+                            return;
                           }
 
                           const data = await res.json();

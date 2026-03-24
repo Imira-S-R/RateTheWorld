@@ -52,7 +52,7 @@ app.post("/api/rate", limiter, async (req, res) => {
                 votedAt.getDate() === today.getDate();
 
             if (isSameDay) {
-                return res.status(429).json({ error: "You already voted for this country today" });
+                return res.status(403).json({ error: "You already voted for this country today" });
             }
 
             await IpVote.updateOne(
