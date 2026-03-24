@@ -63,6 +63,8 @@ app.post("/api/rate", limiter, async (req, res) => {
             await IpVote.create({ ip, country, vote: numRating });
         }
 
+        console.log(req.body)
+
         const doc = await Country.findOneAndUpdate(
             { name: country },
             { $inc: { totalScore: numRating, voteCount: 1 } },
