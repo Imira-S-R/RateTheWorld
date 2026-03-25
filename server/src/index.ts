@@ -41,6 +41,11 @@ app.post("/api/rate", limiter, async (req, res) => {
             return res.status(400).json({ error: "Invalid country" });
         }
 
+        const exists = await Country.findOne({ name: country });
+        if (!exists) {
+            return res.status(400).json({ error: "Invalid country" });
+        }
+
         const existingVote = await IpVote.findOne({ ip, country });
 
         if (existingVote) {
