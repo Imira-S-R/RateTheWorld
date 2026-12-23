@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { MapContainer, TileLayer, GeoJSON } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import countries from "world-countries";
 
 type CountryData = {
   name: string;
@@ -12,6 +13,22 @@ type LeaderboardEntry = {
   flag: string;
   rating: number;
 };
+
+async function findCountry(name: string): Promise<CountryData> {
+  const wanted = name.toLowerCase();
+  const is = (value: string) => value.toLowerCase() === wanted;
+
+  const country =
+    countries.find((c) => is(c.name.common)) ??
+    countries.find((c) => is(c.name.official) || c.altSpellings.some(is));
+
+  if (!country) throw new Error(`Country not found: ${name}`);
+
+  return {
+    name: country.name.common,
+    flag: `https://flagcdn.com/w160/${country.cca2.toLowerCase()}.png`,
+  };
+}
 
 export default function App() {
   const [geoData, setGeoData] = useState<any>(null);
@@ -88,16 +105,11 @@ export default function App() {
     "Kingdom of Lesotho": "Lesotho",
     "São Tomé and Príncipe": "Sao Tome and Principe",
     "Republic of Guinea-Bissau": "Guinea-Bissau",
-    "Timor-Leste": "East Timor",
-    "Republic of Timor-Leste": "East Timor",
     "Micronesia (Federated States of)": "Micronesia",
     "Bolivia (Plurinational State of)": "Bolivia",
     "Venezuela (Bolivarian Republic of)": "Venezuela",
     "Trinidad and Tobago": "Trinidad and Tobago",
     "Antigua and Barbuda": "Antigua and Barbuda",
-    "Saint Kitts and Nevis": "St. Kitts and Nevis",
-    "Saint Lucia": "St. Lucia",
-    "Saint Vincent and the Grenadines": "St. Vincent and the Grenadines",
     "W. Sahara": "Western Sahara",
     "Dem. Rep. Korea": "North Korea",
     "Korea, Rep.": "South Korea",
@@ -107,6 +119,11 @@ export default function App() {
     "Iran, Islamic Rep.": "Iran",
     "Gambia, The": "Gambia",
     "Bahamas, The": "Bahamas",
+    "Congo": "Republic of the Congo",
+    "East Timor": "Timor-Leste",
+    "Republic of Timor-Leste": "Timor-Leste",
+    "The Bahamas": "Bahamas",
+    "Guinea Bissau": "Guinea-Bissau",
   };
 
   const normalizeName = (raw: string) => nameAliases[raw] ?? raw;
@@ -167,11 +184,8 @@ export default function App() {
       return Promise.all(
         list.map(async (entry) => {
           try {
-            const res = await fetch(
-              `https://restcountries.com/v3.1/name/${encodeURIComponent(entry.name)}?fullText=true`
-            );
-            const data = await res.json();
-            return { ...entry, flag: data[0]?.flags?.png || "" };
+            const { flag } = await findCountry(entry.name);
+            return { ...entry, flag };
           } catch {
             return { ...entry, flag: "" };
           }
@@ -241,22 +255,7 @@ export default function App() {
 
                   try {
                     setLoading(true);
-                    let res;
-                    if (name === 'Congo') {
-                      res = await fetch(
-                        `https://restcountries.com/v3.1/name/${encodeURIComponent(name)}`
-                      );
-                    } else {
-                      res = await fetch(
-                        `https://restcountries.com/v3.1/name/${encodeURIComponent(name)}?fullText=true`
-                      );
-                    }
-                    const data = await res.json();
-                    const countryInfo = data[0];
-                    setSelectedCountry({
-                      name: countryInfo.name.common,
-                      flag: countryInfo.flags.png,
-                    });
+                    setSelectedCountry(await findCountry(name));
                   } catch (err) {
                     console.error("Country data fetch error:", err);
                     setSelectedCountry({ name, flag: "" });
